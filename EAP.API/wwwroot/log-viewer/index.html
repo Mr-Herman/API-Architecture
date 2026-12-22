@@ -44,6 +44,7 @@
           <label for="level" data-i18n="logType">Log type</label>
           <select id="level"><option value="" data-i18n="all">All</option><option>INFO</option><option>WARN</option><option>ERROR</option><option>FATAL</option></select>
         </div>
+        <div><label for="deviceId" data-i18n="deviceId">Device ID</label><input id="deviceId" maxlength="100" data-i18n-placeholder="deviceIdPlaceholder"></div>
         <div><label for="keyword" data-i18n="keyword">Endpoint / keyword</label><input id="keyword" maxlength="200" data-i18n-placeholder="keywordPlaceholder"></div>
         <div><label for="traceId">TraceId</label><input id="traceId" maxlength="200" data-i18n-placeholder="tracePlaceholder"></div>
         <div><button id="search" class="primary" data-i18n="search">Search</button></div>
@@ -57,6 +58,7 @@
             <tr>
               <th data-i18n="time">Time</th>
               <th data-i18n="logType">Log type</th>
+              <th data-i18n="deviceId">Device ID</th>
               <th data-i18n="eventType">Event</th>
               <th data-i18n="endpoint">Endpoint</th>
               <th data-i18n="status">Status</th>
@@ -65,7 +67,7 @@
               <th data-i18n="details">Details</th>
             </tr>
           </thead>
-          <tbody id="rows"><tr><td colspan="8" class="empty" data-i18n="ready">Set filters and search</td></tr></tbody>
+          <tbody id="rows"><tr><td colspan="9" class="empty" data-i18n="ready">Set filters and search</td></tr></tbody>
         </table>
       </div>
       <div class="pager">

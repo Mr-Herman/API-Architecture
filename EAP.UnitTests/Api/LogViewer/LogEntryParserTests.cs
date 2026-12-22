@@ -9,7 +9,7 @@ public sealed class LogEntryParserTests
     [Fact]
     public void Parse_NormalRequest_ReadsTimingChainAndRequestFields()
     {
-        const string log = "2026-10-17 09:43:34.473 | INFO | [REQUEST] POST /fis/Equipment/SetEqpStatus | Status=200 | Total=81.7ms | Controller[EquipmentController].ChangeStatus=71.9ms > Application[EquipmentCommandService].ChangeStatusAsync=70.3ms > Database[DgFisOracle].ChangeStatusAsync=67.4ms | Trace=trace-01";
+        const string log = "2026-10-17 09:43:34.473 | INFO | [REQUEST] POST /fis/Equipment/SetEqpStatus | Status=200 | Total=81.7ms | DeviceId=NCL02-0667 | Controller[EquipmentController].ChangeStatus=71.9ms > Application[EquipmentCommandService].ChangeStatusAsync=70.3ms > Database[DgFisOracle].ChangeStatusAsync=67.4ms | Trace=trace-01";
 
         var entry = _parser.Parse(log);
 
@@ -21,6 +21,7 @@ public sealed class LogEntryParserTests
         Assert.Equal(200, entry.StatusCode);
         Assert.Equal(81.7, entry.TotalMilliseconds);
         Assert.Equal("trace-01", entry.TraceId);
+        Assert.Equal("NCL02-0667", entry.DeviceId);
         Assert.Equal(3, entry.TimingSteps.Count);
         Assert.Equal("Database", entry.TimingSteps[2].Layer);
         Assert.Equal(67.4, entry.TimingSteps[2].ElapsedMilliseconds);

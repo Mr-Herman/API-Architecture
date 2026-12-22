@@ -1,5 +1,7 @@
 const translations = {
   'zh-CN': {
+    deviceId: '设备 ID',
+    deviceIdPlaceholder: '输入设备 ID',
     title: 'EAP API 日志查看',
     subtitle: '只读查看本机 .log 文件 · 最新优先 · 不访问数据库',
     language: '语言',
@@ -41,6 +43,7 @@ const translations = {
     rangeTooLong: '单次最多查询 {days} 天日志。'
   },
   'en-US': {
+    deviceId:'Device ID', deviceIdPlaceholder:'Enter device ID',
     title:'EAP API Log Viewer', subtitle:'Read-only local .log viewer - Newest first - No database access',
     language:'Language', startDate:'Start date', endDate:'End date', logType:'Log type', eventType:'Event', all:'All',
     keyword:'Endpoint / keyword', keywordPlaceholder:'TrackOut, error message...', tracePlaceholder:'Trace a request precisely',
@@ -64,7 +67,7 @@ const state = {
   language: localStorage.getItem('eapLogViewerLanguage') || 'zh-CN'
 };
 
-const ids = ['language','startDate','endDate','level','keyword','traceId','search','notice','rows','pageInfo','previous','next','details','detailBody','closeDetails'];
+const ids = ['language','startDate','endDate','level','deviceId','keyword','traceId','search','notice','rows','pageInfo','previous','next','details','detailBody','closeDetails'];
 const el = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 const today = formatLocalDate(new Date());
 
@@ -132,6 +135,7 @@ async function loadPage(page) {
   });
 
   if (el.level.value) query.set('Level', el.level.value);
+  if (el.deviceId.value.trim()) query.set('DeviceId', el.deviceId.value.trim());
   if (el.keyword.value.trim()) query.set('Keyword', el.keyword.value.trim());
   if (el.traceId.value.trim()) query.set('TraceId', el.traceId.value.trim());
 
@@ -278,7 +282,7 @@ function addDays(date, days) {
 
 function renderRows() {
   if (!state.items.length) {
-    el.rows.innerHTML = `<tr><td colspan="8" class="empty">${escapeHtml(t('noLogs'))}</td></tr>`;
+    el.rows.innerHTML = `<tr><td colspan="9" class="empty">${escapeHtml(t('noLogs'))}</td></tr>`;
     return;
   }
 
@@ -286,6 +290,7 @@ function renderRows() {
     `<tr>
       <td>${escapeHtml(formatTime(item.Timestamp))}</td>
       <td><span class="level ${logLevelClass(item.Level)}">${escapeHtml(item.Level)}</span></td>
+      <td>${escapeHtml(item.DeviceId || '')}</td>
       <td>${escapeHtml(item.LogType)}</td>
       <td title="${escapeHtml([item.HttpMethod,item.Path].filter(Boolean).join(' '))}">${escapeHtml([item.HttpMethod,item.Path].filter(Boolean).join(' '))}</td>
       <td>${statusBadge(item.StatusCode)}</td>
@@ -316,6 +321,7 @@ function showDetails(item) {
     `<div class="detail-grid">
       ${detailItem(t('time'), formatTime(item.Timestamp))}
       ${detailBadgeItem(t('logType'), item.Level, `level ${logLevelClass(item.Level)}`)}
+      ${detailItem(t('deviceId'), item.DeviceId || '')}
       ${detailItem(t('eventType'), item.LogType)}
       ${detailBadgeItem('HTTP ' + t('status'), item.StatusCode ?? '', `status-code ${statusClass(item.StatusCode)}`)}
       ${detailItem(t('endpoint'), [item.HttpMethod,item.Path].filter(Boolean).join(' '))}

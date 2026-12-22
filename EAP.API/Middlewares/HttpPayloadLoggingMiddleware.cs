@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Buffers;
 using EAP.Api.LogViewer;
 using EAP.Api.Logging;
+using EAP.Models.Constants;
 
 namespace EAP.Api.Middlewares;
 
@@ -105,6 +106,8 @@ public sealed class HttpPayloadLoggingMiddleware
                 Method = context.Request.Method,
                 Path = context.Request.Path.Value ?? string.Empty,
                 StatusCode = context.Response.StatusCode,
+                DeviceId = context.User.FindFirst(JwtClaimNames.EapClientId)?.Value
+                    ?? LogViewerOptions.LocalDebugDeviceId,
                 QueryParameters = sanitizer.SanitizeQuery(context.Request.Query),
                 RequestBody = requestBody,
                 ResponseBody = responseBody

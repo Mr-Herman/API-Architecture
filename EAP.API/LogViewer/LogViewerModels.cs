@@ -27,6 +27,9 @@ public sealed class LogQueryRequest
     [StringLength(10)]
     public string? Level { get; set; }
 
+    [StringLength(100)]
+    public string? DeviceId { get; set; }
+
     [StringLength(200)]
     public string? Keyword { get; set; }
 
@@ -74,6 +77,8 @@ public sealed class LogEntryResponse
     public double? TotalMilliseconds { get; set; }
 
     public string? TraceId { get; set; }
+
+    public string? DeviceId { get; set; }
 
     public string? FailureLocation { get; set; }
 

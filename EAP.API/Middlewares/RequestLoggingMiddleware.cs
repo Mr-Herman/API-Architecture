@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using EAP.Api.LogViewer;
 using EAP.Api.Logging;
 using EAP.Application.Logging;
 using EAP.Models.Constants;
@@ -50,17 +51,18 @@ public sealed class RequestLoggingMiddleware
     {
         var timingChain = BuildTimingChain(requestActivity);
         var failure = RequestFailureContext.Get(context);
+        var deviceId = GetDeviceId(context);
 
         if (failure is not null)
         {
-            WriteFailureSummary(context, timingChain, elapsed, failure);
+            WriteFailureSummary(context, timingChain, elapsed, failure, deviceId);
             return;
         }
 
         var failed = context.Response.StatusCode >= StatusCodes.Status400BadRequest;
         var logType = failed ? "[REQUEST_FAILED]" : "[REQUEST]";
         const string message =
-            "{LogType} {HttpMethod} {Path} | Status={StatusCode} | Total={TotalMs:F1}ms | {TimingChain}";
+            "{LogType} {HttpMethod} {Path} | Status={StatusCode} | Total={TotalMs:F1}ms | DeviceId={DeviceId} | {TimingChain}";
 
         if (failed)
         {
@@ -71,6 +73,7 @@ public sealed class RequestLoggingMiddleware
                 context.Request.Path.Value,
                 context.Response.StatusCode,
                 elapsed.TotalMilliseconds,
+                deviceId,
                 timingChain);
             return;
         }
@@ -82,24 +85,31 @@ public sealed class RequestLoggingMiddleware
             context.Request.Path.Value,
             context.Response.StatusCode,
             elapsed.TotalMilliseconds,
+            deviceId,
             timingChain);
     }
 
-    private void WriteFailureSummary(HttpContext context, string timingChain, TimeSpan elapsed, RequestFailureEntry failure)
+    private void WriteFailureSummary(
+        HttpContext context,
+        string timingChain,
+        TimeSpan elapsed,
+        RequestFailureEntry failure,
+        string deviceId)
     {
         if (failure.LogType == "REQUEST_CANCELLED")
         {
             _logger.LogInformation(
-                "[REQUEST_CANCELLED] {HttpMethod} {Path} | Total={TotalMs:F1}ms | {TimingChain}",
+                "[REQUEST_CANCELLED] {HttpMethod} {Path} | Total={TotalMs:F1}ms | DeviceId={DeviceId} | {TimingChain}",
                 context.Request.Method,
                 context.Request.Path.Value,
                 elapsed.TotalMilliseconds,
+                deviceId,
                 timingChain);
             return;
         }
 
         const string message =
-            "[{LogType}] {HttpMethod} {Path} | Status={StatusCode} | Total={TotalMs:F1}ms | {TimingChain} | FailedAt={FailedAt} | Code={ErrorCode} | Error={ErrorMessage}";
+            "[{LogType}] {HttpMethod} {Path} | Status={StatusCode} | Total={TotalMs:F1}ms | DeviceId={DeviceId} | {TimingChain} | FailedAt={FailedAt} | Code={ErrorCode} | Error={ErrorMessage}";
 
         var arguments = new object?[]
         {
@@ -108,6 +118,7 @@ public sealed class RequestLoggingMiddleware
             context.Request.Path.Value,
             context.Response.StatusCode,
             elapsed.TotalMilliseconds,
+            deviceId,
             timingChain,
             failure.FailureLocation,
             failure.ErrorCode,
@@ -121,6 +132,12 @@ public sealed class RequestLoggingMiddleware
         }
 
         _logger.LogWarning(message, arguments);
+    }
+
+    private static string GetDeviceId(HttpContext context)
+    {
+        return context.User.FindFirst(JwtClaimNames.EapClientId)?.Value
+            ?? LogViewerOptions.LocalDebugDeviceId;
     }
 
     private static string BuildTimingChain(Activity? requestActivity)

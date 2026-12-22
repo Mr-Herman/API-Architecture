@@ -12,6 +12,8 @@ public sealed class HttpPayloadLogRecord
 
     public int StatusCode { get; set; }
 
+    public string? DeviceId { get; set; }
+
     public string? QueryParameters { get; set; }
 
     public string? RequestBody { get; set; }

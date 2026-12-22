@@ -172,6 +172,7 @@ public sealed class LogFileReader : ILogFileReader, IDisposable
 
                         foreach (var entry in matchedEntries)
                         {
+                            entry.DeviceId ??= payload.DeviceId;
                             entry.QueryParameters = payload.QueryParameters;
                             entry.RequestBody = payload.RequestBody;
                             entry.ResponseBody = payload.ResponseBody;
@@ -427,6 +428,15 @@ public sealed class LogFileReader : ILogFileReader, IDisposable
 
     private static bool Matches(LogEntryResponse entry, LogQueryRequest request)
     {
+        if (!string.IsNullOrWhiteSpace(request.DeviceId)
+            && !string.Equals(
+                entry.DeviceId,
+                request.DeviceId.Trim(),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         if (!string.IsNullOrWhiteSpace(request.Level)
             && !string.Equals(entry.Level, request.Level.Trim(), StringComparison.OrdinalIgnoreCase))
         {

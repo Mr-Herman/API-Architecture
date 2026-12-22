@@ -47,6 +47,7 @@ public sealed partial class LogEntryParser
             StatusCode = ReadInt(StatusPattern(), message),
             TotalMilliseconds = ReadDouble(TotalPattern(), message),
             TraceId = ReadValue(TracePattern(), firstLine),
+            DeviceId = ReadValue(DeviceIdPattern(), message),
             FailureLocation = ReadValue(FailedAtPattern(), message),
             ErrorCode = ReadInt(CodePattern(), message),
             Message = message,
@@ -120,6 +121,9 @@ public sealed partial class LogEntryParser
 
     [GeneratedRegex("Trace=(?<value>[^|\\r\\n]+)", RegexOptions.CultureInvariant)]
     private static partial Regex TracePattern();
+
+    [GeneratedRegex("DeviceId=(?<value>[^|\\r\\n]*)", RegexOptions.CultureInvariant)]
+    private static partial Regex DeviceIdPattern();
 
     [GeneratedRegex("FailedAt=(?<value>[^|\\r\\n]+)", RegexOptions.CultureInvariant)]
     private static partial Regex FailedAtPattern();

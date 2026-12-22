@@ -92,6 +92,34 @@ public sealed class LogFileReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task TryQueryAsync_FiltersAndDisplaysDeviceId()
+    {
+        var date = new DateOnly(2026, 10, 17);
+        var log = string.Join(
+            Environment.NewLine,
+            "2026-10-17 10:00:00.000 | INFO | [REQUEST] POST /fis/test | Status=200 | Total=20.0ms | DeviceId=NCL02-0667 | Pipeline | Trace=trace-device-1",
+            "2026-10-17 10:01:00.000 | INFO | [REQUEST] POST /fis/test | Status=200 | Total=20.0ms | DeviceId=NCL02-0999 | Pipeline | Trace=trace-device-2");
+        await File.WriteAllTextAsync(
+            Path.Combine(_directory, "eap-api-2026-10-17.log"),
+            log + Environment.NewLine);
+
+        using var reader = CreateReader();
+        var page = await reader.TryQueryAsync(
+            new LogQueryRequest
+            {
+                StartDate = date,
+                EndDate = date,
+                DeviceId = "NCL02-0667"
+            },
+            CancellationToken.None);
+
+        Assert.NotNull(page);
+        Assert.Single(page.Items);
+        Assert.Equal("NCL02-0667", page.Items[0].DeviceId);
+        Assert.Equal("trace-device-1", page.Items[0].TraceId);
+    }
+
+    [Fact]
     public async Task TryQueryAsync_HidesTechnicalRequestsFromExistingLogFiles()
     {
         var date = new DateOnly(2026, 10, 17);

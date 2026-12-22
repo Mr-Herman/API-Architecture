@@ -24,5 +24,7 @@ public sealed class LogViewerOptions
 
     public const int PayloadMatchWindowMinutes = 2;
 
+    public const string LocalDebugDeviceId = "LOCAL_DEBUG";
+
     public bool Enabled { get; set; } = true;
 }

@@ -10,7 +10,7 @@ header p { margin:1px 0 0; opacity:.8; font-size:11px; }
 main { width:100%; max-width:1800px; min-height:0; margin:auto; padding:7px; display:flex; flex:1; flex-direction:column; gap:7px; }
 .panel { background:var(--panel); border:1px solid var(--line); border-radius:7px; box-shadow:0 2px 8px rgba(16,42,67,.05); }
 .filter-panel { flex:none; }
-.toolbar { padding:7px; display:grid; grid-template-columns:90px 132px 132px 105px 180px 210px 82px; gap:6px; align-items:end; }
+.toolbar { padding:7px; display:grid; grid-template-columns:90px 132px 132px 105px 150px 180px 210px 82px; gap:6px; align-items:end; }
 label { display:block; margin-bottom:2px; color:var(--muted); font-size:11px; }
 input,select,button { width:100%; min-height:29px; border:1px solid var(--line); border-radius:5px; padding:4px 7px; background:#fff; color:var(--text); font:inherit; }
 button { cursor:pointer; font-weight:600; }

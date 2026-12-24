@@ -357,6 +357,9 @@
   <data name="LogViewerSearchDaysExceeded" xml:space="preserve">
     <value>A single query can cover at most {0} days.</value>
   </data>
+  <data name="LogViewerDateOutsideRetention" xml:space="preserve">
+    <value>Only logs from the most recent {0} days can be queried.</value>
+  </data>
   <data name="LogViewerPageNumberExceeded" xml:space="preserve">
     <value>The page number cannot exceed {0}.</value>
   </data>

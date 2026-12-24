@@ -357,6 +357,9 @@
   <data name="LogViewerSearchDaysExceeded" xml:space="preserve">
     <value>&#x5355;&#x6B21;&#x6700;&#x591A;&#x67E5;&#x8BE2; {0} &#x5929;&#x7684;&#x65E5;&#x5FD7;&#x3002;</value>
   </data>
+  <data name="LogViewerDateOutsideRetention" xml:space="preserve">
+    <value>&#x53EA;&#x80FD;&#x67E5;&#x8BE2;&#x6700;&#x8FD1; {0} &#x5929;&#x5185;&#x7684;&#x65E5;&#x5FD7;&#x3002;</value>
+  </data>
   <data name="LogViewerPageNumberExceeded" xml:space="preserve">
     <value>&#x9875;&#x7801;&#x4E0D;&#x80FD;&#x8D85;&#x8FC7; {0}&#x3002;</value>
   </data>

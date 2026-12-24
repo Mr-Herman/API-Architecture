@@ -12,6 +12,7 @@ public static class LogViewerExtensions
         services.AddSingleton<LogEntryParser>();
         services.AddSingleton<HttpPayloadSanitizer>();
         services.AddSingleton<ILogFileReader, LogFileReader>();
+        services.AddHostedService<LogRetentionService>();
 
         return services;
     }

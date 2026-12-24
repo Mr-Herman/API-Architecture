@@ -78,7 +78,8 @@ public sealed class LogViewerController : ControllerBase
         var settings = new LogViewerSettingsResponse
         {
             PageSize = LogViewerOptions.PageSize,
-            MaxSearchDays = LogViewerOptions.MaxSearchDays
+            MaxSearchDays = LogViewerOptions.MaxSearchDays,
+            RetentionDays = LogViewerOptions.RetentionDays
         };
 
         return ApiResult<LogViewerSettingsResponse>.SuccessResult(settings);
@@ -99,15 +100,18 @@ public sealed class LogViewerController : ControllerBase
             return _localizer["LogViewerFutureDateNotAllowed"];
         }
 
+        var oldestAvailableDate = today.AddDays(1 - LogViewerOptions.RetentionDays);
+        if (startDate < oldestAvailableDate)
+        {
+            return string.Format(
+                _localizer["LogViewerDateOutsideRetention"],
+                LogViewerOptions.RetentionDays);
+        }
+
         var searchDays = endDate.DayNumber - startDate.DayNumber + 1;
         if (searchDays > LogViewerOptions.MaxSearchDays)
         {
             return string.Format(_localizer["LogViewerSearchDaysExceeded"], LogViewerOptions.MaxSearchDays);
-        }
-
-        if (request.Page > LogViewerOptions.MaxPageNumber)
-        {
-            return string.Format(_localizer["LogViewerPageNumberExceeded"], LogViewerOptions.MaxPageNumber);
         }
 
         return null;

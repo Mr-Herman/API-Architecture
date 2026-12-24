@@ -14,6 +14,8 @@ public sealed class LogViewerSettingsResponse
     public int PageSize { get; set; }
 
     public int MaxSearchDays { get; set; }
+
+    public int RetentionDays { get; set; }
 }
 
 public sealed class LogQueryRequest
@@ -36,9 +38,8 @@ public sealed class LogQueryRequest
     [StringLength(200)]
     public string? TraceId { get; set; }
 
-    [Range(1, 10000)]
+    [Range(1, int.MaxValue)]
     public int Page { get; set; } = 1;
-
 }
 
 public sealed class LogQueryPage

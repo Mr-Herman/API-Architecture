@@ -1,5 +1,7 @@
 const translations = {
   'zh-CN': {
+    date: '\u65e5\u671f',
+    dateOutsideRetention: '\u53ea\u80fd\u67e5\u8be2\u6700\u8fd1 {days} \u5929\u5185\u7684\u65e5\u5fd7\u3002',
     deviceId: '设备 ID',
     deviceIdPlaceholder: '输入设备 ID',
     title: 'EAP API 日志查看',
@@ -43,6 +45,7 @@ const translations = {
     rangeTooLong: '单次最多查询 {days} 天日志。'
   },
   'en-US': {
+    date:'Date',
     deviceId:'Device ID', deviceIdPlaceholder:'Enter device ID',
     title:'EAP API Log Viewer', subtitle:'Read-only local .log viewer - Newest first - No database access',
     language:'Language', startDate:'Start date', endDate:'End date', logType:'Log type', eventType:'Event', all:'All',
@@ -54,7 +57,8 @@ const translations = {
     noChain:'No method call chain', view:'View', chain:'Call chain', failureLocation:'Failure location',
     rawLog:'Raw log', requestBody:'Request parameters', responseBody:'Response body', none:'None', queryFailed:'Query failed',
     invalidRange:'The start date cannot be later than the end date.',
-    futureDate:'Future dates cannot be selected.', rangeTooLong:'A single query can cover at most {days} days.'
+    futureDate:'Future dates cannot be selected.', rangeTooLong:'A single query can cover at most {days} days.',
+    dateOutsideRetention:'Only logs from the most recent {days} days can be queried.'
   }
 };
 
@@ -62,19 +66,18 @@ const state = {
   page: 1,
   pageSize: 0,
   maxSearchDays: 0,
+  retentionDays: 0,
   hasNext: false,
   items: [],
   language: localStorage.getItem('eapLogViewerLanguage') || 'zh-CN'
 };
 
-const ids = ['language','startDate','endDate','level','deviceId','keyword','traceId','search','notice','rows','pageInfo','previous','next','details','detailBody','closeDetails'];
+const ids = ['language','logDate','level','deviceId','keyword','traceId','search','notice','rows','pageInfo','previous','next','details','detailBody','closeDetails'];
 const el = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 const today = formatLocalDate(new Date());
 
-el.startDate.value = today;
-el.endDate.value = today;
-el.startDate.max = today;
-el.endDate.max = today;
+el.logDate.value = today;
+el.logDate.max = today;
 el.language.value = state.language;
 applyLanguage();
 el.search.disabled = true;
@@ -86,14 +89,7 @@ el.language.addEventListener('change', () => {
   renderRows();
   validateDates();
 });
-el.startDate.addEventListener('change', () => {
-  updateDateLimits('start');
-  validateDates();
-});
-el.endDate.addEventListener('change', () => {
-  updateDateLimits('end');
-  validateDates();
-});
+el.logDate.addEventListener('change', validateDates);
 el.search.addEventListener('click', () => loadPage(1));
 el.previous.addEventListener('click', () => loadPage(Math.max(1, state.page - 1)));
 el.next.addEventListener('click', () => state.hasNext && loadPage(state.page + 1));
@@ -118,7 +114,8 @@ async function initialize() {
 
     state.pageSize = result.Data.PageSize;
     state.maxSearchDays = result.Data.MaxSearchDays;
-    updateDateLimits();
+    state.retentionDays = result.Data.RetentionDays;
+    applyDateLimits();
     await loadPage(1);
   } catch (error) {
     showNotice(error.message, 'error');
@@ -129,8 +126,8 @@ async function loadPage(page) {
   if (!validateDates()) return;
 
   const query = new URLSearchParams({
-    StartDate: el.startDate.value,
-    EndDate: el.endDate.value,
+    StartDate: el.logDate.value,
+    EndDate: el.logDate.value,
     Page: page
   });
 
@@ -155,7 +152,7 @@ async function loadPage(page) {
     const data = result.Data;
     state.page = data.Page;
     state.hasNext = data.HasNext;
-    state.items = (data.Items || []).filter(isUsefulLogEntry);
+    state.items = data.Items || [];
     renderRows();
     el.previous.disabled = !data.HasPrevious;
     el.next.disabled = !data.HasNext;
@@ -173,75 +170,17 @@ async function loadPage(page) {
   }
 }
 
-function isUsefulLogEntry(item) {
-  const requestMatch = String(item.RawText || '').match(
-    /\]\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/[^ |?]*)/i
-  );
-  const method = String(item.HttpMethod || requestMatch?.[1] || '').toUpperCase();
-  const path = String(item.Path || requestMatch?.[2] || '').toLowerCase();
-
-  if (!path) {
-    const level = String(item.Level || '').toUpperCase();
-    const logType = String(item.LogType || '').toUpperCase();
-    return ['WARN', 'ERROR', 'FATAL'].includes(level)
-      || logType.endsWith('_ERROR')
-      || logType.endsWith('_FAILED');
-  }
-
-  if (method === 'HEAD' || method === 'OPTIONS' || path === '/') {
-    return false;
-  }
-
-  const technicalPaths = [
-    '/ops/logs',
-    '/log-viewer',
-    '/swagger',
-    '/health'
-  ];
-  if (technicalPaths.some(prefix => path === prefix || path.startsWith(prefix + '/'))) {
-    return false;
-  }
-
-  const browserMetadataPaths = new Set([
-    '/favicon.ico',
-    '/robots.txt',
-    '/sitemap.xml',
-    '/site.webmanifest',
-    '/browserconfig.xml',
-    '/apple-touch-icon.png',
-    '/apple-touch-icon-precomposed.png',
-    '/.well-known/appspecific/com.chrome.devtools.json'
-  ]);
-  if (browserMetadataPaths.has(path)) {
-    return false;
-  }
-
-  if (/\.(css|eot|gif|ico|jpeg|jpg|js|map|png|svg|ttf|webp|woff|woff2)$/.test(path)) {
-    return false;
-  }
-
-  const statusCode = Number(item.StatusCode);
-  const hasNoControllerTiming = !Array.isArray(item.TimingSteps) || item.TimingSteps.length === 0;
-  const isRedirect = statusCode >= 300 && statusCode < 400;
-  const isUnknownRoute = statusCode === 404 || statusCode === 405;
-  return !hasNoControllerTiming || (!isRedirect && !isUnknownRoute);
-}
-
 function validateDates() {
-  const start = parseDate(el.startDate.value);
-  const end = parseDate(el.endDate.value);
+  const selected = parseDate(el.logDate.value);
   const current = parseDate(today);
   let message = '';
 
-  if (start > end) {
-    message = t('invalidRange');
-  } else if (end > current) {
+  if (selected > current) {
     message = t('futureDate');
-  } else {
-    const days = Math.floor((end - start) / 86400000) + 1;
-    if (state.maxSearchDays > 0 && days > state.maxSearchDays) {
-      message = format(t('rangeTooLong'), { days:state.maxSearchDays });
-    }
+  }
+
+  if (!message && el.logDate.min && selected < parseDate(el.logDate.min)) {
+    message = format(t('dateOutsideRetention'), { days: state.retentionDays });
   }
 
   el.search.disabled = Boolean(message);
@@ -250,34 +189,12 @@ function validateDates() {
   return !message;
 }
 
-function updateDateLimits(changedField) {
-  if (state.maxSearchDays <= 0 || !el.startDate.value || !el.endDate.value) return;
-
-  const rangeOffset = state.maxSearchDays - 1;
-  const start = parseDate(el.startDate.value);
-  const end = parseDate(el.endDate.value);
-
-  if (changedField === 'start') {
-    if (start > end) {
-      el.endDate.value = el.startDate.value;
-    } else {
-      const latestEnd = addDays(start, rangeOffset);
-      if (end > latestEnd) el.endDate.value = formatLocalDate(latestEnd);
-    }
-  } else if (changedField === 'end') {
-    if (end < start) {
-      el.startDate.value = el.endDate.value;
-    } else {
-      const earliestStart = addDays(end, -rangeOffset);
-      if (start < earliestStart) el.startDate.value = formatLocalDate(earliestStart);
-    }
-  }
-}
-
-function addDays(date, days) {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
+function applyDateLimits() {
+  const oldestDate = new Date();
+  oldestDate.setHours(0, 0, 0, 0);
+  oldestDate.setDate(oldestDate.getDate() - Math.max(0, state.retentionDays - 1));
+  el.logDate.min = formatLocalDate(oldestDate);
+  el.logDate.max = today;
 }
 
 function renderRows() {

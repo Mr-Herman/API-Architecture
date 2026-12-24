@@ -154,6 +154,7 @@ public sealed class LogFileReader : ILogFileReader, IDisposable
         CancellationToken cancellationToken)
     {
         var matches = new List<LogEntryResponse>(takeMatches);
+        var seenEntryKeys = new HashSet<string>(StringComparer.Ordinal);
         long matchedCount = 0;
 
         for (var date = endDate; date >= startDate; date = date.AddDays(-1))
@@ -164,6 +165,11 @@ public sealed class LogFileReader : ILogFileReader, IDisposable
                 {
                     if (Matches(entry, request, payloadMatches))
                     {
+                        if (!seenEntryKeys.Add(BuildEntryKey(entry)))
+                        {
+                            continue;
+                        }
+
                         if (matchedCount++ < skipMatches)
                         {
                             continue;
@@ -874,14 +880,7 @@ public sealed class LogFileReader : ILogFileReader, IDisposable
 
     private static string BuildEntryKey(LogEntryResponse entry)
     {
-        return string.Join(
-            '|',
-            entry.Timestamp.Ticks,
-            entry.TraceId,
-            entry.Level,
-            entry.LogType,
-            entry.HttpMethod,
-            entry.Path);
+        return entry.RawText;
     }
 
     private static bool Matches(

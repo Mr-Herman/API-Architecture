@@ -57,6 +57,35 @@ public sealed class LogFileReaderTests : IDisposable
     }
 
     [Fact]
+    public async Task TryQueryAsync_DuplicateEntriesDoNotEndPaginationEarly()
+    {
+        var date = new DateOnly(2026, 10, 17);
+        var started = new DateTime(2026, 10, 17, 9, 0, 0);
+        var lines = Enumerable.Range(0, 55)
+            .Select(index =>
+                $"{started.AddSeconds(index):yyyy-MM-dd HH:mm:ss.fff} | INFO | [REQUEST] GET /api/item-{index:00} | Status=200 | Total=10.0ms | Pipeline | Trace=trace-{index:00}")
+            .SelectMany(line => new[] { line, line });
+        await File.WriteAllTextAsync(
+            Path.Combine(_directory, "eap-api-2026-10-17.log"),
+            string.Join(Environment.NewLine, lines) + Environment.NewLine);
+
+        using var reader = CreateReader();
+        var firstPage = await reader.TryQueryAsync(
+            new LogQueryRequest { StartDate = date, EndDate = date, Page = 1 },
+            CancellationToken.None);
+        var secondPage = await reader.TryQueryAsync(
+            new LogQueryRequest { StartDate = date, EndDate = date, Page = 2 },
+            CancellationToken.None);
+
+        Assert.NotNull(firstPage);
+        Assert.Equal(LogViewerOptions.PageSize, firstPage.Items.Count);
+        Assert.True(firstPage.HasNext);
+        Assert.NotNull(secondPage);
+        Assert.Equal(5, secondPage.Items.Count);
+        Assert.False(secondPage.HasNext);
+    }
+
+    [Fact]
     public async Task TryQueryAsync_FiltersByLevelAndKeyword()
     {
         var date = new DateOnly(2026, 10, 17);

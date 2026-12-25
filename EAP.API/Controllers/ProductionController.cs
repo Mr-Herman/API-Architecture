@@ -1,6 +1,7 @@
 using EAP.Application.Interfaces;
 using EAP.Application.Interfaces.Commands;
 using EAP.Api.RateLimiting;
+using EAP.Api.Logging;
 using EAP.Models.Common;
 using EAP.Models.Requests.Production;
 using EAP.Models.Responses.Production;
@@ -46,6 +47,7 @@ public sealed class ProductionController : ControllerBase
 
     [HttpPost("TrackIn")]
     [SkipEapClientLimit]
+    [RecordTransaction("TrackIn")]
     public Task<ApiResult<OperationResponse>> TrackIn([FromBody] TrackInRequest request, CancellationToken cancellationToken)
     {
         return _trackingService.TrackInAsync(request, cancellationToken);
@@ -53,6 +55,7 @@ public sealed class ProductionController : ControllerBase
 
     [HttpPost("TrackOut")]
     [SkipEapClientLimit]
+    [RecordTransaction("TrackOut")]
     public Task<ApiResult<OperationResponse>> TrackOut([FromBody] TrackOutRequest request, CancellationToken cancellationToken)
     {
         return _trackingService.TrackOutAsync(request, cancellationToken);

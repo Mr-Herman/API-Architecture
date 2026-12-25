@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Buffers;
+using System.Diagnostics;
 using EAP.Api.LogViewer;
 using EAP.Api.Logging;
 using EAP.Models.Constants;
@@ -26,13 +27,16 @@ public sealed class HttpPayloadLoggingMiddleware
         _payloadLogger = loggerFactory.CreateLogger(LoggerCategory);
     }
 
-    public async Task InvokeAsync(HttpContext context, HttpPayloadSanitizer sanitizer)
+    public async Task InvokeAsync(HttpContext context, HttpPayloadSanitizer sanitizer, TransactionLogRecorder transactionLogRecorder)
     {
         if (TechnicalRequestFilter.ShouldSkipPayloadLog(context.Request))
         {
             await _next(context);
             return;
         }
+
+        var startedAt = DateTime.Now;
+        var startedTimestamp = Stopwatch.GetTimestamp();
 
         var captureRequestBody = HasJsonBody(context.Request);
         if (captureRequestBody)
@@ -84,21 +88,25 @@ public sealed class HttpPayloadLoggingMiddleware
                 }
             }
 
-            if (captureRequestBody || IsJson(context.Response.ContentType))
+            var responseBody = ReadResponseBody(context.Response.ContentType, responseCapture, sanitizer);
+            if (captureRequestBody || responseBody is not null)
             {
-                WritePayloadLog(context, requestBody, responseCapture, sanitizer);
+                WritePayloadLog(context, requestBody, responseBody, sanitizer);
             }
+
+            await transactionLogRecorder.WriteAsync(
+                context,
+                requestBody,
+                responseBody,
+                startedAt,
+                Stopwatch.GetElapsedTime(startedTimestamp));
         }
     }
 
-    private void WritePayloadLog(HttpContext context, string? requestBody, LimitedCaptureStream responseCapture, HttpPayloadSanitizer sanitizer)
+    private void WritePayloadLog(HttpContext context, string? requestBody, string? responseBody, HttpPayloadSanitizer sanitizer)
     {
         try
         {
-            var responseBody = IsJson(context.Response.ContentType)
-                ? sanitizer.SanitizeJson(Encoding.UTF8.GetString(responseCapture.GetCapturedBytes()), responseCapture.LimitExceeded)
-                : null;
-
             var record = new HttpPayloadLogRecord
             {
                 LoggedAt = DateTime.Now,
@@ -124,6 +132,18 @@ public sealed class HttpPayloadLoggingMiddleware
                 context.TraceIdentifier,
                 exception.Message);
         }
+    }
+
+    private static string? ReadResponseBody(string? contentType, LimitedCaptureStream responseCapture, HttpPayloadSanitizer sanitizer)
+    {
+        if (!IsJson(contentType))
+        {
+            return null;
+        }
+
+        return sanitizer.SanitizeJson(
+            Encoding.UTF8.GetString(responseCapture.GetCapturedBytes()),
+            responseCapture.LimitExceeded);
     }
 
     private static async Task<string?> ReadRequestBodyAsync(HttpRequest request, HttpPayloadSanitizer sanitizer, CancellationToken cancellationToken)

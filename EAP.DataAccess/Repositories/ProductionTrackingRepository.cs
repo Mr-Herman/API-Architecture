@@ -220,7 +220,7 @@ public sealed class ProductionTrackingRepository : RepositoryBase, IProductionTr
                     }, token, transaction));
                     if (updated > 0)
                     {
-                        await SaveTransactionAsync(connection, transaction, request.TransactionId, request.TransactionTime, "TrackIn", context.OperatorId, token);
+                        await MarkTransactionCompletedAsync(connection, transaction, request.TransactionId, request.TransactionTime, "TrackIn", context.OperatorId, token);
                     }
 
                     return updated;
@@ -319,7 +319,7 @@ public sealed class ProductionTrackingRepository : RepositoryBase, IProductionTr
                     }
                 }
 
-                await SaveTransactionAsync(connection, transaction, request.TransactionId,
+                await MarkTransactionCompletedAsync(connection, transaction, request.TransactionId,
                     request.TransactionTime, "TrackIn", request.EmployeeId, token);
                 return affected;
             },
@@ -465,7 +465,7 @@ public sealed class ProductionTrackingRepository : RepositoryBase, IProductionTr
                     affected += await CompleteLotAsync(connection, transaction, token, request, context, lotWip);
                 }
 
-                await SaveTransactionAsync(connection, transaction, request.TransactionId, request.TransactionTime, "TrackOut", request.EmployeeId, token);
+                await MarkTransactionCompletedAsync(connection, transaction, request.TransactionId, request.TransactionTime, "TrackOut", request.EmployeeId, token);
                 return affected;
             },
             cancellationToken);
@@ -955,7 +955,7 @@ public sealed class ProductionTrackingRepository : RepositoryBase, IProductionTr
         }, cancellationToken);
     }
 
-    private async Task SaveTransactionAsync(
+    private async Task MarkTransactionCompletedAsync(
         System.Data.Common.DbConnection connection,
         System.Data.Common.DbTransaction transaction,
         string transactionId,

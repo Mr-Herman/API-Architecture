@@ -22,6 +22,7 @@ builder.Services.AddApiDocumentation(authenticationRequired);
 builder.Services.AddApiAuthentication(builder.Configuration, authenticationRequired);
 builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddApiLogViewer(builder.Configuration);
+builder.Services.AddApiTransactionLogging();
 builder.Services.AddApiHealthChecks(builder.Configuration);
 builder.Services.AddApiConfigurationValidation(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddExternalHttpApiClient();

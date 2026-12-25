@@ -7,6 +7,7 @@ using EAP.DataAccess.Repositories;
 using EAP.DataAccess.Repositories.Commands;
 using EAP.DataAccess.Repositories.Quality;
 using EAP.DataAccess.Security;
+using EAP.DataAccess.Transactions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EAP.DataAccess;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton<IConnectionStringProtector, AesConnectionStringProtector>();
         services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
         services.AddSingleton<ISqlServerBulkWriter, SqlServerBulkWriter>();
+        services.AddScoped<ITransactionLogWriter, ProductionTransactionLogWriter>();
 
         services.AddScoped<IProcessAssemblyRepository, ProcessAssemblyRepository>();
         services.AddScoped<IEquipmentQueryRepository, EquipmentQueryRepository>();
